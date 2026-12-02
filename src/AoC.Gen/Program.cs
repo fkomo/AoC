@@ -62,7 +62,7 @@ namespace Ujeby.AoC.Gen
 			Log.Line("All set!");
 		}
 
-		private static void GeneratePuzzleCode(string codePath, int year)
+		static void GeneratePuzzleCode(string codePath, int year)
 		{
 			try
 			{
@@ -71,9 +71,7 @@ namespace Ujeby.AoC.Gen
 				if (string.IsNullOrEmpty(codePath))
 					throw new Exception($"Path to source code ({nameof(codePath)}) not set!");
 
-				var days = 25;
-				if (year == 2025)
-					days = 12;
+				var days = GetDaysInYear(year);
 
 				for (var day = 1; day <= days; day++)
 					GeneratePuzzleCodeTemplate(codePath, year, day)
@@ -89,9 +87,11 @@ namespace Ujeby.AoC.Gen
 			}
 		}
 
-		const string _puzzleFilenameTemplate = "DD_PUZZLETITLE.cs";
+		static int GetDaysInYear(int year) => year >= 2025 ? 12 : 25;
 
-		private async static Task GeneratePuzzleCodeTemplate(string codePath, int year, int day)
+        const string _puzzleFilenameTemplate = "DD_PUZZLETITLE.cs";
+
+		async static Task GeneratePuzzleCodeTemplate(string codePath, int year, int day)
 		{
 			if (DateTime.Now.Year < year || (DateTime.Now.Year == year && (DateTime.Now.Month != 12 || DateTime.Now.Day < day)))
 				return;
@@ -153,7 +153,9 @@ namespace Ujeby.AoC.Gen
 				if (string.IsNullOrEmpty(inputStorage))
 					throw new ArgumentNullException(nameof(inputStorage), $"Input storage not set!");
 
-				for (var day = 1; day <= 25; day++)
+                var days = GetDaysInYear(year);
+
+                for (var day = 1; day <= days; day++)
 					DownloadInput(inputStorage, year, day)
 						.Wait();
 			}
