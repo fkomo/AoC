@@ -11,7 +11,6 @@ public class FoggyForest : PuzzleBase
     {
         char[][] forest = [.. input.Select(x => x.ToCharArray())];
         var trees = forest.EnumAll('#').ToHashSet();
-        var squares = new HashSet<v2i>();
 
         Debug.Line($"forest size: {input.Length}x{input[0].Length}");
         Debug.Line($"trees count: {trees.Count}");
@@ -24,7 +23,7 @@ public class FoggyForest : PuzzleBase
 
                     // check corners of all possible squares, where x is top left
                     for (var c = 1; c < System.Math.Min(input.Length - x.X, input.Length - x.Y); c++)
-                        if (trees.Contains(x + c) && trees.Contains(x + new v2i(c, 0)) && trees.Contains(x + new v2i(0, c)))
+                        if (forest.Get(x + c) == '#' && forest.Get(x + new v2i(c, 0)) == '#' && forest.Get(x + new v2i(0, c)) == '#')
                             found++;
 
                     return found;
@@ -41,7 +40,6 @@ public class FoggyForest : PuzzleBase
                     // check rotated corners
                     for (var sx = 1; sx < s && (x.X + sx < input.Length) && (x.Y + s - sx < input.Length); sx++)
                     {
-
                         var sy = s - sx;
                         if (forest.TryGet(x + new v2i(sx, sy), out char t) && t == '#' && forest.TryGet(x + new v2i(-sy, sx), out t) && t == '#' && forest.TryGet(x + new v2i(sx - sy, sy + sx), out t) && t == '#')  
                             found++;
