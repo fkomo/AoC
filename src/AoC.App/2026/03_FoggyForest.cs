@@ -39,10 +39,11 @@ public class FoggyForest : PuzzleBase
                 for (var s = 2; s <= System.Math.Max(input.Length - x.X, input.Length - x.Y); s++)
                 {
                     // check rotated corners
-                    for (var sx = 1; sx < s && x.X + sx < input.Length; sx++)
+                    for (var sx = 1; sx < s && (x.X + sx < input.Length) && (x.Y + s - sx < input.Length); sx++)
                     {
+
                         var sy = s - sx;
-                        if (trees.Contains(x + new v2i(sx, sy)) && trees.Contains(x + new v2i(-sy, sx)) && trees.Contains(x + new v2i(sx - sy, sy + sx)))  
+                        if (forest.TryGet(x + new v2i(sx, sy), out char t) && t == '#' && forest.TryGet(x + new v2i(-sy, sx), out t) && t == '#' && forest.TryGet(x + new v2i(sx - sy, sy + sx), out t) && t == '#')  
                             found++;
                     }
                 }
