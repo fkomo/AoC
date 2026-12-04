@@ -13,6 +13,8 @@ public class PerilousPier : PuzzleBase
         // part2
         var answer2 = FewestNumOfInstructions(string.Join(string.Empty, input));
 
+        // 19ms
+
         return (answer1.ToString(), answer2.ToString());
     }
 
@@ -22,34 +24,28 @@ public class PerilousPier : PuzzleBase
         if (distinctColors <= 1)
             return 1;
 
-        var pattern = new char[barcode.Length];
-
-        for (var len = distinctColors; len < barcode.Length; len++)
-        {
-            var patternFound = true;
-
-            // clear pattern
-            for (var i = 0; i < pattern.Length; i++)
-                pattern[i] = '.';
-
-            for (var i = 0; i < barcode.Length; i++)
-            {
-                var pId = i % len;
-
-                if (pattern[pId] == '.' && barcode[i] != '?')
-                    pattern[pId] = barcode[i];
-
-                else if (pattern[pId] != '.' && barcode[i] != '?' && pattern[pId] != barcode[i])
-                {
-                    patternFound = false;
-                    break;
-                }
-            }
-
-            if (patternFound)
-                return len;
-        }
+        for (var length = distinctColors; length < barcode.Length; length++)
+            if (CheckPatternLength(barcode, length))
+                return length;
 
         return barcode.Length;
+    }
+
+    static bool CheckPatternLength(string barcode, int length)
+    {
+        for (var p = 0; p < length; p++)
+        {
+            var pLast = '.';
+            for (var i = 0; i < barcode.Length && p + i < barcode.Length; i += length)
+            {
+                if (pLast == '.' && barcode[p + i] != '?')
+                    pLast = barcode[p + i];
+
+                else if (pLast != '.' && barcode[p + i] != '?' && pLast != barcode[p + i])
+                    return false;
+            }
+        }
+
+        return true;
     }
 }
