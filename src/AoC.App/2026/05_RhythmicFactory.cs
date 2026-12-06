@@ -14,13 +14,11 @@ public class RhythmicFactory : PuzzleBase
 			.ToArray();
 
 		// part1
-		var answer1 =
-			Ujeby.Alg.Combinatorics.PermutationsWithRep(buttons, 3)
-				.Concat(Ujeby.Alg.Combinatorics.PermutationsWithRep(buttons, 2))
-				.Concat(Ujeby.Alg.Combinatorics.PermutationsWithRep(buttons, 1))
-				.Select(x => GetCooktime([.. x]))
-				.Distinct()
-				.Sum();
+		var answer1 = Enumerable.Range(1, 3)
+			.SelectMany(x => Ujeby.Alg.Combinatorics.PermutationsWithRep(buttons, x))
+			.Select(x => GetCooktime([.. x]))
+			.Distinct()
+			.Sum();
 
         // part2
         string answer2 = null;
@@ -30,13 +28,7 @@ public class RhythmicFactory : PuzzleBase
 
 	static long GetCooktime(params string[] buttons)
 	{
-		Debug.Line();
-        Debug.Line(string.Join(',', buttons) + "...");
-        
 		var display = "0";
-
-        Debug.Line(" " + display);
-
         foreach (var btn in buttons)
 		{
 			if (btn[0] == '*') // mul
@@ -49,16 +41,16 @@ public class RhythmicFactory : PuzzleBase
                 if (display != "0")
                     display = (long.Parse(display) / long.Parse(btn[1..])).ToString();
             }
-            else if (btn.Contains("->"))
+            else if (btn.Contains("->")) // replace
 			{
 				var parts = btn.Split("->");
 				display = display.Replace(parts[0], parts[1]);
 			}
-			else if (btn == "oct")
+			else if (btn == "oct") // to oct
 			{
 				display = Math.DecToBase(long.Parse(display), baseString: "01234567");
 			}
-			else if (btn == "bksp")
+			else if (btn == "bksp") // backspace
 			{
 				if (display.Length == 1)
 					display = "0";
@@ -73,8 +65,6 @@ public class RhythmicFactory : PuzzleBase
 				else
 					display += btn;
 			}
-
-            Debug.Line(" " + display);
         }
 
         return long.Parse(display);
