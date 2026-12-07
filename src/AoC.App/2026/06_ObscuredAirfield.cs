@@ -1,4 +1,5 @@
 using Ujeby.AoC.Common;
+using Ujeby.Vectors;
 
 namespace Ujeby.AoC.App._2026_06;
 
@@ -10,7 +11,7 @@ public class ObscuredAirfield : PuzzleBase
         var numInput = input
             .Select(x => x
                 .Split(',', '-')
-                .Select(long.Parse)
+                .Select(int.Parse)
                 .ToArray())
             .ToArray();
 
@@ -35,10 +36,11 @@ public class ObscuredAirfield : PuzzleBase
 
         // part1
         var corner = corners[0]; // one of the grid corners
-        var diagonals = GetDiagonalIds(corner, grid, out HashSet<long> visited); // all ids on diagonal opposite to corner
+        var diagonals = GetDiagonalIds(corner, grid, out HashSet<int> visited); // all ids on diagonal opposite to corner
         var currentId = diagonals.First(x => grid[x].Length == 2); // one of the diagonal ends (grid corners), nextId = -1;
         var prevId = -1L;
 
+        // move diagonally from corner to center
         for (var i = 0; i < diagonals.Length / 2; i++)
         {
             var halfStepId = grid[currentId].Single(x => x != prevId && visited.Contains(x));
@@ -51,19 +53,28 @@ public class ObscuredAirfield : PuzzleBase
         var answer1 = currentId;
 
         // part2
+
+        //var light1At = new v2i(47, 30);
+        //var light2At = new v2i(29, 59);
+        //var light3At = new v2i(56, 35);
+        // sample
+        //var light1At = new v2i(11, 20);
+        //var light2At = new v2i(10, 22);
+        //var light3At = new v2i(12, 20);
+
         string answer2 = null;
 
         return (answer1.ToString(), answer2?.ToString());
     }
 
-    static long[] GetDiagonalIds(long cornerId, Dictionary<long, long[]> grid, out HashSet<long> visited)
+    static int[] GetDiagonalIds(int cornerId, Dictionary<int, int[]> grid, out HashSet<int> visited)
     {
-        var diagonalIds = new List<long>();
+        var diagonalIds = new List<int>();
         var diagonalDistance = System.Math.Sqrt(grid.Count) - 1;
 
         visited = [cornerId];
 
-        var idQueue = new Queue<(long Id, int Distance)>();
+        var idQueue = new Queue<(int Id, int Distance)>();
         idQueue.Enqueue((cornerId, 0));
 
         while (idQueue.Count > 0)
