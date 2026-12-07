@@ -16,57 +16,60 @@ public class RhythmicFactory : PuzzleBase
 		// part1
 		var answer1 = Enumerable.Range(1, 3)
 			.SelectMany(x => Ujeby.Alg.Combinatorics.PermutationsWithRep(buttons, x))
-			.Select(x => GetCooktime([.. x]))
+			.Select(x => GetCooktime(null, [.. x]))
 			.Distinct()
 			.Sum();
 
-        // part2
-        string answer2 = null;
+		// part2
+		string answer2 = null;
 
-		return (answer1.ToString(), answer2?.ToString());
+        return (answer1.ToString(), answer2?.ToString());
 	}
 
-	static long GetCooktime(params string[] buttons)
+	static long GetCooktime(int? maxScreenLength = null, params string[] buttons)
 	{
-		var display = "0";
+		var screen = "0";
         foreach (var btn in buttons)
 		{
 			if (btn[0] == '*') // mul
 			{
-				if (display != "0")
-					display = (long.Parse(display) * long.Parse(btn[1..])).ToString();
+				if (screen != "0")
+					screen = CheckLength(screen, (long.Parse(screen) * long.Parse(btn[1..])).ToString(), maxScreenLength);
 			}
 			else if (btn[0] == '/') // div
 			{
-                if (display != "0")
-                    display = (long.Parse(display) / long.Parse(btn[1..])).ToString();
+                if (screen != "0")
+                    screen = (long.Parse(screen) / long.Parse(btn[1..])).ToString();
             }
             else if (btn.Contains("->")) // replace
 			{
 				var parts = btn.Split("->");
-				display = display.Replace(parts[0], parts[1]);
+				
+				screen = CheckLength(screen, screen.Replace(parts[0], parts[1]), maxScreenLength);
 			}
 			else if (btn == "oct") // to oct
 			{
-				display = Math.DecToBase(long.Parse(display), baseString: "01234567");
+				screen = CheckLength(screen, Math.DecToBase(long.Parse(screen), baseString: "01234567"), maxScreenLength);
 			}
 			else if (btn == "bksp") // backspace
 			{
-				if (display.Length == 1)
-					display = "0";
+				if (screen.Length == 1)
+					screen = "0";
 				else 
-					display = display[..^1];
+					screen = screen[..^1];
 			}
 			else // add
 			{
-				if (display == "0")
-					display = btn;
+				if (screen == "0")
+					screen = btn;
 
 				else
-					display += btn;
+					screen = CheckLength(screen, screen + btn, maxScreenLength);
 			}
         }
 
-        return long.Parse(display);
+        return long.Parse(screen);
     }
+
+    static string CheckLength(string oldValue, string newValue, int? maxScreenLength) => (maxScreenLength.HasValue && newValue.Length > maxScreenLength) ? oldValue : newValue;
 }
