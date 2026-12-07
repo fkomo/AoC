@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Ujeby.AoC.Common;
 using Ujeby.Extensions;
+using static System.Collections.Specialized.BitVector32;
 
 namespace Ujeby.AoC.Gen
 {
@@ -26,7 +27,7 @@ namespace Ujeby.AoC.Gen
 			public string Session { get; set; }
 		}
 
-		static void Main(string[] args)
+		static int Main(string[] args)
 		{
 			var config = new ConfigurationBuilder()
 				.AddJsonFile($"appsettings.json")
@@ -36,15 +37,23 @@ namespace Ujeby.AoC.Gen
 			config.Bind(Settings.ConfigSection, settings);
 
 			// set aoc session cookie
-			if (!string.IsNullOrEmpty(settings.Session) && File.Exists(settings.Session))
+			if (!string.IsNullOrEmpty(settings.Session))
 			{
-				var session = File.ReadAllText(settings.Session);
+				if (!File.Exists(settings.Session))
+				{
+                    Log.Line($"Session file not found!");
+					return 1;
+                }
+
+                var session = File.ReadAllText(settings.Session);
 				AoCHttpClient.SetSession(session);
 				Log.Line($"Session cookie: {session}");
 			}
+			else
+                Log.Line($"Session not set!");
 
-			// download input files
-			if (!string.IsNullOrEmpty(settings.Input))
+            // download input files
+            if (!string.IsNullOrEmpty(settings.Input))
 			{
 				Log.Line("Downloading missing input ...");
 				for (var year = 2015; year <= DateTime.Now.Year; year++)
@@ -60,6 +69,7 @@ namespace Ujeby.AoC.Gen
 			}
 
 			Log.Line("All set!");
+			return 0;
 		}
 
 		static void GeneratePuzzleCode(string codePath, int year)

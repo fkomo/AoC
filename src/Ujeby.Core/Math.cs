@@ -2,6 +2,10 @@
 {
     public static class Math
     {
+        public const string BinSet = "01";
+        public const string OctSet = "01234567";
+        public const string HexSet = "0123456789abcdef";
+
         /// <summary>
         /// decimal to any base number
         /// binary (baseString=01) - default
