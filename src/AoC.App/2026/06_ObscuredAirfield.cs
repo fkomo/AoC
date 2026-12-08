@@ -28,7 +28,7 @@ public class ObscuredAirfield : PuzzleBase
                         .ToArray()
                 );
 
-        var gridSize = System.Math.Sqrt(grid.Count);
+        var gridSize = (int)System.Math.Sqrt(grid.Count);
         Debug.Line($"grid size: {gridSize}x{gridSize} ({grid.Count} ids)");
 
         var corners = grid.Where(x => x.Value.Length == 2).Select(x => x.Key).ToArray();
@@ -53,6 +53,10 @@ public class ObscuredAirfield : PuzzleBase
         var answer1 = currentId;
 
         // part2
+        var coordinates = GetGridCoordinates(grid, corner, corner, 1, 2, 3, 2026);
+
+        foreach (var c in coordinates)
+            Debug.Line($"{c.Value}: {c.Key}");
 
         //var light1At = new v2i(47, 30);
         //var light2At = new v2i(29, 59);
@@ -67,10 +71,66 @@ public class ObscuredAirfield : PuzzleBase
         return (answer1.ToString(), answer2?.ToString());
     }
 
+    static Dictionary<int, v2i> GetGridCoordinates(Dictionary<int, int[]> grid, int corner, params int[] watched)
+    {
+        var visited = new HashSet<int>();
+        var coordinates = new Dictionary<int, v2i>();
+
+        void Visit(int id, int x, int y)
+        {
+            visited.Add(id);
+            if (watched.Contains(id))
+                coordinates.Add(id, new v2i(x, y));
+        }
+
+        var gridSize = (int)System.Math.Sqrt(grid.Count);
+
+        // first row
+        var rowStart = corner;
+        var current = rowStart;
+        Visit(current, 0, 0);
+
+        for (int x = 1, y = 0; x < gridSize; x++)
+        {
+            current = grid[current].First(x => !visited.Contains(x) && (grid[x].Length == 3 || grid[x].Length == 2));
+            Visit(current, x, y);
+        }
+
+        for (var y = 1; y < gridSize - 1; y++)
+        {
+            // first in row
+            current = grid[rowStart].First(x => !visited.Contains(x) && grid[x].Length == 3);
+            Visit(current, 0, y);
+
+            rowStart = current;
+            // step over all inner
+            for (var x = 1; x < gridSize - 1; x++)
+            {
+                current = grid[current].First(x => !visited.Contains(x) && grid[x].Length == 4 && grid[x].Count(xx => visited.Contains(xx)) == 2);
+                Visit(current, x, y);
+            }
+
+            // last in row (edge)
+            Visit(grid[current].First(x => !visited.Contains(x) && grid[x].Length == 3 && grid[x].Count(xx => visited.Contains(xx)) == 2), gridSize - 1, y);
+        }
+
+        // last row
+        current = grid[rowStart].First(x => !visited.Contains(x));
+        Visit(current, 0, gridSize - 1);
+
+        for (int x = 1, y = gridSize - 1; x < gridSize; x++)
+        {
+            current = grid[current].First(x => !visited.Contains(x) && (grid[x].Length == 3 || grid[x].Length == 2));
+            Visit(current, x, y);
+        }
+
+        return coordinates;
+    }
+
     static int[] GetDiagonalIds(int cornerId, Dictionary<int, int[]> grid, out HashSet<int> visited)
     {
         var diagonalIds = new List<int>();
-        var diagonalDistance = System.Math.Sqrt(grid.Count) - 1;
+        var diagonalDistance = (int)System.Math.Sqrt(grid.Count) - 1;
 
         visited = [cornerId];
 
