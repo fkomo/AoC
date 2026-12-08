@@ -18,15 +18,16 @@ public class WordPass : PuzzleBase
 		for (var step = 1; sb.Length < pwdStart + pwdLength; step++)
 		{
 			for (var i = step - 1; i >= 0; i--)
-				sb.Append(sb[(step - 1) + i]);
-
+				sb.Append(sb[step - 1 + i]);
+			
 			Debug.Line(sb.ToString());
 		}
 
         var answer1 = new string([.. sb.ToString().Skip(pwdStart - 1).Take(pwdLength)]);
 
 		// part2
-		string answer2 = null;
+		var pwdStart2 = 100000000000000L + pwdStart;
+        string answer2 = null;
 
 		return (answer1?.ToString(), answer2?.ToString());
 	}

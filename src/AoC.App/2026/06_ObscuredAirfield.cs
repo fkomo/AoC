@@ -3,7 +3,7 @@ using Ujeby.Vectors;
 
 namespace Ujeby.AoC.App._2026_06;
 
-[AoCPuzzle(Year = 2026, Day = 06, Answer1 = "603", Answer2 = null, Skip = false)]
+[AoCPuzzle(Year = 2026, Day = 06, Answer1 = "603", Answer2 = "27,45", Skip = false)]
 public class ObscuredAirfield : PuzzleBase
 {
     protected override (string Part1, string Part2) SolvePuzzle(string[] input)
@@ -53,22 +53,53 @@ public class ObscuredAirfield : PuzzleBase
         var answer1 = currentId;
 
         // part2
-        var coordinates = GetGridCoordinates(grid, corner, corner, 1, 2, 3, 2026);
+        var gridCoordinates = GetGridCoordinates(grid, corner, 1, 2, 3, 2026);
+        var knownGlobalCoordinates = new Dictionary<int, v2i>
+        {
+            { 1, new v2i(47, 30) },
+            { 2, new v2i(29, 59) },
+            { 3, new v2i(56, 35) },
+        };
 
-        foreach (var c in coordinates)
-            Debug.Line($"{c.Value}: {c.Key}");
+        var light2026 = FindCoordsOf(2026, gridCoordinates, knownGlobalCoordinates);
+        var answer2 = $"{light2026.X},{light2026.Y}";
 
-        //var light1At = new v2i(47, 30);
-        //var light2At = new v2i(29, 59);
-        //var light3At = new v2i(56, 35);
-        // sample
-        //var light1At = new v2i(11, 20);
-        //var light2At = new v2i(10, 22);
-        //var light3At = new v2i(12, 20);
+        return (answer1.ToString(), answer2.ToString());
+    }
 
-        string answer2 = null;
+    static v2i FindCoordsOf(int desired, Dictionary<int, v2i> gridCoordinates, Dictionary<int, v2i> knownGlobalCoordinates)
+    {
+        var localCenterLight = 1;
+        var localCenterLightCoordinate = gridCoordinates[localCenterLight];
+        var local = gridCoordinates
+            .ToDictionary(
+                x => x.Key,
+                x => x.Value - localCenterLightCoordinate);
 
-        return (answer1.ToString(), answer2?.ToString());
+        bool ValidateAgainstGlobal(Dictionary<int, v2i> dict) =>
+            dict
+                .Where(x => x.Key != desired)
+                .All(x => x.Value + knownGlobalCoordinates[localCenterLight] == knownGlobalCoordinates[x.Key]);
+
+        // all 90deg rotations and x/y flips
+        for (var i = 0; i < 4; i++)
+        {
+            local = local.ToDictionary(x => x.Key, x => x.Value.RotateCCW());
+            if (ValidateAgainstGlobal(local))
+                return local[desired] + knownGlobalCoordinates[localCenterLight];
+
+            var flipX = local.ToDictionary(x => x.Key, x => new v2i(-x.Value.X, x.Value.Y));
+            if (ValidateAgainstGlobal(flipX))
+                return flipX[desired] + knownGlobalCoordinates[localCenterLight];
+
+            var flipY = local.ToDictionary(x => x.Key, x => new v2i(x.Value.X, -x.Value.Y));
+            if (ValidateAgainstGlobal(flipY))
+                return flipY[desired] + knownGlobalCoordinates[localCenterLight];
+        }
+
+        // should not come to this!
+
+        return v2i.Zero;
     }
 
     static Dictionary<int, v2i> GetGridCoordinates(Dictionary<int, int[]> grid, int corner, params int[] watched)
