@@ -267,7 +267,7 @@ namespace Ujeby.Extensions
 		/// <param name="c"></param>
 		/// <returns></returns>
 		public static IEnumerable<v2i> EnumAll<T>(this T[][] map, T c)
-			=> new aab2i(v2i.Zero, new v2i(map[0].Length - 1, map.Length - 1)).EnumPoints().Where(x => map[x.Y][x.X].Equals(c));
+			=> map.ToAAB2i().EnumPoints().Where(x => map[x.Y][x.X].Equals(c));
 
 		public static T Get<T>(this T[][] map, v2i p) => map[p.Y][p.X];
 
