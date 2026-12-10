@@ -55,32 +55,89 @@ public class PeacefulParlor : PuzzleBase
         return mainboard;
     }
 
-    static char[][] Repair(char[][] mainboard, v2i[] damaged)
+    static char[][] Repair(char[][] mainboard, v2i[] toFix)
     {
-        Debug.Line($"traces still damaged: {damaged.Length}");
+        Debug.Line($"traces still damaged: {toFix.Length}");
 
         var queue = new Queue<(v2i[] damaged, Dictionary<v2i, char> f1xed)>();
 
+        queue.Enqueue((toFix, []));
+
         while (queue.Count > 0)
         {
-            (v2i[] damaged, Dictionary<v2i, char> f1xed) q = queue.Dequeue();
+            (v2i[] damaged, Dictionary<v2i, char> f1xed) = queue.Dequeue();
 
+            var fixedAt = damaged.Last();
+            foreach (var pt in PossibleTraces(mainboard, fixedAt, f1xed: f1xed))
+            {
+                var fixed2 = f1xed.ToDictionary();
+                fixed2.Add(fixedAt, pt);
 
+                if (IsFullyRepairedYet(mainboard, fixed2))
+                    return Merge(mainboard, fixed2);
+
+                if (damaged.Length == 1)
+                    continue;
+
+                queue.Enqueue((damaged[..^1], fixed2));
+            }
         }
 
         return mainboard;
     }
 
-    static bool IsMainboardClosedYet(char[][] mainboard, Dictionary<v2i, char> f1xed)
+    static char[][] Merge(char[][] mainboard, Dictionary<v2i, char> f1xed)
     {
+        var merged = mainboard.Copy();
 
+        foreach (var trace in f1xed)
+            merged.Set(trace.Key, trace.Value);
 
+        return merged;
+    }
 
-        return false;
+    readonly static Dictionary<char, v2i[]> _traceMap = new()
+    {
+        { '|', [v2i.Up, v2i.Down] },
+        { '-', [v2i.Left, v2i.Right] },
+        { 'F', [v2i.Right, v2i.Up] },
+        { '7', [v2i.Left, v2i.Up] },
+        { 'L', [v2i.Right, v2i.Down] },
+        { 'J', [v2i.Left, v2i.Down] },
+    };
+
+    static bool IsFullyRepairedYet(char[][] mainboard, Dictionary<v2i, char> f1xed)
+    {
+        if (mainboard.EnumAll('.').Count() != f1xed.Count)
+            return false;
+
+        var start = new v2i(1);
+        var visited = new HashSet<v2i>
+        {
+            start
+        };
+
+        var next = start;
+        while (true)
+        {
+            if (!f1xed.TryGetValue(next, out char t))
+                t = mainboard.Get(next);
+
+            if (!_traceMap.TryGetValue(t, out v2i[] nextSteps))
+                return false;
+
+            var nextStep = nextSteps.FirstOrDefault(x => visited.Add(x + next));
+            if (nextStep == v2i.Zero) // all next steps are already visited -> local loop or back at start
+                break;
+
+            next += nextStep;
+        }
+
+        return visited.Count == (mainboard.ToAAB2i().Size.Area() - mainboard.EnumAll('#').Count());
     }
 
     // traces vs their possible neighbours
-    readonly static Dictionary<char, Dictionary<v2i, char[]>> _traceMap = new()
+    readonly static Dictionary<char, Dictionary<v2i, char[]>> _traceNeigbourMap = new()
     {
         {
             '|',
@@ -147,7 +204,7 @@ public class PeacefulParlor : PuzzleBase
     readonly static Dictionary<char[], char[]> _fixCache = [];
     readonly static Dictionary<char[], char[]> _0orMorePosibilitiesCache = [];
 
-    static char[] PossibleTraces(char[][] mainboard, v2i toFix)
+    static char[] PossibleTraces(char[][] mainboard, v2i toFix, Dictionary<v2i, char> f1xed = null)
     {
         var cacheKey = v2i.UpDownLeftRight.Select(x => mainboard.Get(toFix + x)).ToArray();
         
@@ -159,11 +216,15 @@ public class PeacefulParlor : PuzzleBase
         //if (_0orMorePosibilitiesCache.TryGetValue(cacheKey, out traces))
         //    return traces;
 
-        traces = _traceMap
+        traces = _traceNeigbourMap
             .Where(t => 
                 t.Value.All(tn =>
                 {
                     var n = mainboard.Get(toFix + tn.Key);
+
+                    if (f1xed != null && n == '.' && !f1xed.TryGetValue(toFix + tn.Key, out n))
+                        n = '.';
+
                     return n == '.' || tn.Value.Contains(n);
                 }))
             .Select(x => x.Key)
