@@ -379,5 +379,44 @@ namespace Ujeby.Extensions
 
 			return result;
 		}
+
+		/// <summary>
+		/// Converts an array of strings to a character map.
+		/// </summary>
+		/// <param name="input">The strings that form the character map.</param>
+		/// <param name="enlarge">The number of cells to add around each side of the map.</param>
+		/// <param name="enlargeChar">The character used to fill the enlarged border.</param>
+		/// <returns>A character array representing the map.</returns>
+		public static char[][] ToCharMap(this string[] input, int enlarge = 0, char enlargeChar = '\0')
+		{
+			var subMap = input.Select(x => x.ToCharArray()).ToArray();
+			if (enlarge == 0)
+				return subMap;
+
+			var subSize = subMap.ToAAB2i().Size;
+			var size = subSize + enlarge * 2;
+
+            var map = new char[size.Y][];
+			for (var y = 0; y < size.Y; y++)
+				map[y] = new char[size.X];
+
+			for (var y = 0; y < enlarge; y++)
+				for (var x = 0; x < size.X; x++)
+				{
+					map[y][x] = enlargeChar;
+                    map[size.Y - y - 1][x] = enlargeChar;
+                }
+
+            for (var x = 0; x < enlarge; x++)
+                for (var y = 0; y < size.Y; y++)
+                {
+                    map[y][x] = enlargeChar;
+                    map[y][size.X - x - 1] = enlargeChar;
+                }
+			
+			map.InsertSubAt(new v2i(enlarge), subMap);
+
+			return map;	
+        }
 	}
 }
