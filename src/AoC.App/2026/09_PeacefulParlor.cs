@@ -5,7 +5,7 @@ using Ujeby.Vectors;
 
 namespace Ujeby.AoC.App._2026_09;
 
-[AoCPuzzle(Year = 2026, Day = 09, Answer1 = "8071106047", Answer2 = null, Skip = false)]
+[AoCPuzzle(Year = 2026, Day = 09, Answer1 = "8071106047", Answer2 = "8727748322", Skip = false)]
 public class PeacefulParlor : PuzzleBase
 {
     protected override (string Part1, string Part2) SolvePuzzle(string[] input)
@@ -17,6 +17,7 @@ public class PeacefulParlor : PuzzleBase
         var answer1 = PrintingCost(repaired);
 
         // part2
+        // TODO 2026/09 p2 OPTIMIZE (~37s)
         var fullyRepaired = Repair(mainboard, stillDamaged);
         var answer2 = PrintingCost(fullyRepaired);
 
@@ -70,16 +71,22 @@ public class PeacefulParlor : PuzzleBase
             var fixedAt = damaged.Last();
             foreach (var pt in PossibleTraces(mainboard, fixedAt, f1xed: f1xed))
             {
-                var fixed2 = f1xed.ToDictionary();
-                fixed2.Add(fixedAt, pt);
+                var f1xed2 = f1xed.ToDictionary();
+                f1xed2.Add(fixedAt, pt);
 
-                if (IsFullyRepairedYet(mainboard, fixed2))
-                    return Merge(mainboard, fixed2);
+                if (CheckClosedLoop(mainboard, f1xed2, out bool visitedAll) && visitedAll)
+                    return Merge(mainboard, f1xed2);
+
+                // check for local loop only
+                if (CheckClosedLoop(mainboard, f1xed2, out _, at: fixedAt))
+                    continue;
 
                 if (damaged.Length == 1)
                     continue;
 
-                queue.Enqueue((damaged[..^1], fixed2));
+                queue.Enqueue((damaged[..^1], f1xed2));
+
+                Debug.LineTs($"queue#{queue.Count} {nameof(_fixCache)}#{_fixCache.Count} {nameof(_0orMorePosibilitiesCache)}#{_0orMorePosibilitiesCache.Count}", ifElapsed: 10);
             }
         }
 
@@ -106,12 +113,13 @@ public class PeacefulParlor : PuzzleBase
         { 'J', [v2i.Left, v2i.Down] },
     };
 
-    static bool IsFullyRepairedYet(char[][] mainboard, Dictionary<v2i, char> f1xed)
+    static bool CheckClosedLoop(char[][] mainboard, Dictionary<v2i, char> f1xed, out bool visitedAll, v2i? at = null)
     {
-        if (mainboard.EnumAll('.').Count() != f1xed.Count)
+        visitedAll = false;
+        if (!at.HasValue && mainboard.EnumAll('.').Count() != f1xed.Count)
             return false;
 
-        var start = new v2i(1);
+        var start = at ?? new v2i(1);
         var visited = new HashSet<v2i>
         {
             start
@@ -133,7 +141,9 @@ public class PeacefulParlor : PuzzleBase
             next += nextStep;
         }
 
-        return visited.Count == (mainboard.ToAAB2i().Size.Area() - mainboard.EnumAll('#').Count());
+        visitedAll = visited.Count == (mainboard.ToAAB2i().Size.Area() - mainboard.EnumAll('#').Count());
+
+        return true;
     }
 
     // traces vs their possible neighbours
@@ -204,27 +214,34 @@ public class PeacefulParlor : PuzzleBase
     readonly static Dictionary<char[], char[]> _fixCache = [];
     readonly static Dictionary<char[], char[]> _0orMorePosibilitiesCache = [];
 
+    static char GetAt(v2i at, char[][] mainboard, Dictionary<v2i, char> f1xed = null)
+    {
+        var n = mainboard.Get(at);
+        if (f1xed != null && n == '.' && !f1xed.TryGetValue(at, out n))
+            n = '.';
+
+        return n;
+    }
+
     static char[] PossibleTraces(char[][] mainboard, v2i toFix, Dictionary<v2i, char> f1xed = null)
     {
-        var cacheKey = v2i.UpDownLeftRight.Select(x => mainboard.Get(toFix + x)).ToArray();
+        var cacheKey = v2i.UpDownLeftRight
+            .Select(x => GetAt(toFix + x, mainboard, f1xed: f1xed))
+            .ToArray();
         
         // level 1
         if (_fixCache.TryGetValue(cacheKey, out char[] traces))
             return traces;
 
         // level 2
-        //if (_0orMorePosibilitiesCache.TryGetValue(cacheKey, out traces))
-        //    return traces;
+        if (_0orMorePosibilitiesCache.TryGetValue(cacheKey, out traces))
+            return traces;
 
         traces = _traceNeigbourMap
             .Where(t => 
                 t.Value.All(tn =>
                 {
-                    var n = mainboard.Get(toFix + tn.Key);
-
-                    if (f1xed != null && n == '.' && !f1xed.TryGetValue(toFix + tn.Key, out n))
-                        n = '.';
-
+                    var n = GetAt(toFix + tn.Key, mainboard, f1xed: f1xed);
                     return n == '.' || tn.Value.Contains(n);
                 }))
             .Select(x => x.Key)
@@ -233,8 +250,8 @@ public class PeacefulParlor : PuzzleBase
         if (traces.Length == 1)
             _fixCache.Add(cacheKey, traces);
 
-        //else
-        //    _0orMorePosibilitiesCache.Add(cacheKey, traces);
+        else
+            _0orMorePosibilitiesCache.Add(cacheKey, traces);
 
         return traces;
     }
