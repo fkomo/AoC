@@ -17,7 +17,7 @@ public class PeacefulParlor : PuzzleBase
         var answer1 = PrintingCost(repaired);
 
         // part2
-        // TODO 2026/09 p2 OPTIMIZE (~10s)
+        // TODO 2026/09 p2 OPTIMIZE (~9s)
         var fullyRepaired = Repair(mainboard, stillDamaged);
         var answer2 = PrintingCost(fullyRepaired);
 
@@ -52,16 +52,18 @@ public class PeacefulParlor : PuzzleBase
 
     static char[][] Repair(char[][] mainboard, v2i[] damaged)
     {
+        damaged = [.. damaged.Reverse()];
+
         var traceCount = mainboard.ToAAB2i().Size.Area() - mainboard.EnumAll('#').Count();
 
-        var queue = new Queue<(v2i[] unfixed, Dictionary<v2i, char> f1xed)>();
+        var queue = new Queue<(ReadOnlyMemory<v2i> unfixed, Dictionary<v2i, char> f1xed)>();
         queue.Enqueue((damaged, []));
 
         while (queue.Count > 0)
         {
-            (v2i[] unfixed, Dictionary<v2i, char> f1xed) = queue.Dequeue();
+            (ReadOnlyMemory<v2i> unfixed, Dictionary<v2i, char> f1xed) = queue.Dequeue();
 
-            var fixAt = unfixed[^1];
+            var fixAt = unfixed.Span[0];
             foreach (var fix in PossibleTraces(mainboard, fixAt, f1xed: f1xed))
             {
                 var f1xed2 = f1xed.ToDictionary();
@@ -82,7 +84,7 @@ public class PeacefulParlor : PuzzleBase
                     continue;
 
                 if (unfixed.Length > 1)
-                    queue.Enqueue((unfixed[..^1], f1xed2));
+                    queue.Enqueue((unfixed[1..], f1xed2));
             }
         }
 
