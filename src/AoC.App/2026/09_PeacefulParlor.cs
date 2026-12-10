@@ -17,7 +17,7 @@ public class PeacefulParlor : PuzzleBase
         var answer1 = PrintingCost(repaired);
 
         // part2
-        // TODO 2026/09 p2 OPTIMIZE (~37s)
+        // TODO 2026/09 p2 OPTIMIZE (~10s)
         var fullyRepaired = Repair(mainboard, stillDamaged);
         var answer2 = PrintingCost(fullyRepaired);
 
@@ -28,12 +28,9 @@ public class PeacefulParlor : PuzzleBase
     {
         stillDamaged = [.. mainboard.EnumAll('.')];
 
-        Debug.Line($"traces damaged: {stillDamaged.Length}/{mainboard.Length * mainboard.Length}");
-
         while (stillDamaged.Length > 0)
         {
             var f1xed = new List<v2i>();
-
             foreach (var toFix in stillDamaged)
             {
                 var fix = PossibleTraces(mainboard, toFix);
@@ -50,57 +47,46 @@ public class PeacefulParlor : PuzzleBase
             stillDamaged = [.. stillDamaged.Except(f1xed)];
         }
 
-        Debug.Line($"{nameof(_fixCache)}.Count: {_fixCache.Count}");
-        Debug.Line($"{nameof(_0orMorePosibilitiesCache)}.Count: {_0orMorePosibilitiesCache.Count}");
-
         return mainboard;
     }
 
-    static char[][] Repair(char[][] mainboard, v2i[] toFix)
+    static char[][] Repair(char[][] mainboard, v2i[] damaged)
     {
-        Debug.Line($"traces still damaged: {toFix.Length}");
+        var traceCount = mainboard.ToAAB2i().Size.Area() - mainboard.EnumAll('#').Count();
 
-        var queue = new Queue<(v2i[] damaged, Dictionary<v2i, char> f1xed)>();
-
-        queue.Enqueue((toFix, []));
+        var queue = new Queue<(v2i[] unfixed, Dictionary<v2i, char> f1xed)>();
+        queue.Enqueue((damaged, []));
 
         while (queue.Count > 0)
         {
-            (v2i[] damaged, Dictionary<v2i, char> f1xed) = queue.Dequeue();
+            (v2i[] unfixed, Dictionary<v2i, char> f1xed) = queue.Dequeue();
 
-            var fixedAt = damaged.Last();
-            foreach (var pt in PossibleTraces(mainboard, fixedAt, f1xed: f1xed))
+            var fixAt = unfixed[^1];
+            foreach (var fix in PossibleTraces(mainboard, fixAt, f1xed: f1xed))
             {
                 var f1xed2 = f1xed.ToDictionary();
-                f1xed2.Add(fixedAt, pt);
+                f1xed2.Add(fixAt, fix);
 
-                if (CheckClosedLoop(mainboard, f1xed2, out bool visitedAll) && visitedAll)
-                    return Merge(mainboard, f1xed2);
+                // check if whole mainboard is one closed loop
+                if (unfixed.Length == 1 && IsClosedLoop(mainboard, f1xed2, out int visitedCount) && visitedCount == traceCount)
+                {
+                    // merge all fixes to final mainboard
+                    foreach (var t in f1xed2)
+                        mainboard.Set(t.Key, t.Value);
 
-                // check for local loop only
-                if (CheckClosedLoop(mainboard, f1xed2, out _, at: fixedAt))
+                    return mainboard;
+                }
+
+                // check for local loop only from current fix
+                if (IsClosedLoop(mainboard, f1xed2, out _, start: fixAt))
                     continue;
 
-                if (damaged.Length == 1)
-                    continue;
-
-                queue.Enqueue((damaged[..^1], f1xed2));
-
-                Debug.LineTs($"queue#{queue.Count} {nameof(_fixCache)}#{_fixCache.Count} {nameof(_0orMorePosibilitiesCache)}#{_0orMorePosibilitiesCache.Count}", ifElapsed: 10);
+                if (unfixed.Length > 1)
+                    queue.Enqueue((unfixed[..^1], f1xed2));
             }
         }
 
         return mainboard;
-    }
-
-    static char[][] Merge(char[][] mainboard, Dictionary<v2i, char> f1xed)
-    {
-        var merged = mainboard.Copy();
-
-        foreach (var trace in f1xed)
-            merged.Set(trace.Key, trace.Value);
-
-        return merged;
     }
 
     readonly static Dictionary<char, v2i[]> _traceMap = new()
@@ -113,19 +99,17 @@ public class PeacefulParlor : PuzzleBase
         { 'J', [v2i.Left, v2i.Down] },
     };
 
-    static bool CheckClosedLoop(char[][] mainboard, Dictionary<v2i, char> f1xed, out bool visitedAll, v2i? at = null)
+    static bool IsClosedLoop(char[][] mainboard, Dictionary<v2i, char> f1xed, out int visitedCount, v2i? start = null)
     {
-        visitedAll = false;
-        if (!at.HasValue && mainboard.EnumAll('.').Count() != f1xed.Count)
-            return false;
+        visitedCount = 0;
 
-        var start = at ?? new v2i(1);
+        start ??= new v2i(1);
         var visited = new HashSet<v2i>
         {
-            start
+            start.Value
         };
 
-        var next = start;
+        var next = start.Value;
         while (true)
         {
             if (!f1xed.TryGetValue(next, out char t))
@@ -135,13 +119,13 @@ public class PeacefulParlor : PuzzleBase
                 return false;
 
             var nextStep = nextSteps.FirstOrDefault(x => visited.Add(x + next));
-            if (nextStep == v2i.Zero) // all next steps are already visited -> local loop or back at start
+            if (nextStep == v2i.Zero) // all next steps are already visited - loop found ? still maybe local only
                 break;
 
             next += nextStep;
         }
 
-        visitedAll = visited.Count == (mainboard.ToAAB2i().Size.Area() - mainboard.EnumAll('#').Count());
+        visitedCount = visited.Count;
 
         return true;
     }
@@ -211,8 +195,7 @@ public class PeacefulParlor : PuzzleBase
         },
     };
 
-    readonly static Dictionary<char[], char[]> _fixCache = [];
-    readonly static Dictionary<char[], char[]> _0orMorePosibilitiesCache = [];
+    readonly static Dictionary<string, char[]> _fixCache = [];
 
     static char GetAt(v2i at, char[][] mainboard, Dictionary<v2i, char> f1xed = null)
     {
@@ -225,16 +208,10 @@ public class PeacefulParlor : PuzzleBase
 
     static char[] PossibleTraces(char[][] mainboard, v2i toFix, Dictionary<v2i, char> f1xed = null)
     {
-        var cacheKey = v2i.UpDownLeftRight
-            .Select(x => GetAt(toFix + x, mainboard, f1xed: f1xed))
-            .ToArray();
-        
-        // level 1
-        if (_fixCache.TryGetValue(cacheKey, out char[] traces))
-            return traces;
+        char[] cacheKey = [.. v2i.UpDownLeftRight.Select(x => GetAt(toFix + x, mainboard, f1xed: f1xed))];
 
-        // level 2
-        if (_0orMorePosibilitiesCache.TryGetValue(cacheKey, out traces))
+        var cacheLookup = _fixCache.GetAlternateLookup<ReadOnlySpan<char>>();
+        if (cacheLookup.TryGetValue(cacheKey, out char[] traces))
             return traces;
 
         traces = _traceNeigbourMap
@@ -248,21 +225,9 @@ public class PeacefulParlor : PuzzleBase
             .ToArray();
 
         if (traces.Length == 1)
-            _fixCache.Add(cacheKey, traces);
-
-        else
-            _0orMorePosibilitiesCache.Add(cacheKey, traces);
+            cacheLookup[cacheKey] = traces;
 
         return traces;
-    }
-
-    static void DebugMainboard(char[][] mainboard)
-    {
-#if DEBUG
-        foreach (var row in mainboard)
-            Debug.Line(new string(row));
-        Debug.Line();
-#endif
     }
 
     readonly static Dictionary<char, long> _basePrintingCost = new()
