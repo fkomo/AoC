@@ -9,41 +9,38 @@ public class IcyExpanse : PuzzleBase
 {
 	protected override (string Part1, string Part2) SolvePuzzle(string[] input)
 	{
-		var regions = input.Split(string.Empty).Select(x => x.ToCharMap());
+		var maps = input.Split(string.Empty).Select(x => x.ToCharMap());
 
 		// part1
-		var answer1 = regions
-			.Select(MinimumInstructions)
+		var answer1 = maps
+			.Select(MinInstructions)
 			.Aggregate((a, b) => a * b);
 
 		// part2
-		string answer2 = null;
+		var answer2 = maps
+            .Select(MinInstructionsBroadcastMode)
+            .Aggregate((a, b) => a * b);
 
-		return (answer1.ToString(), answer2?.ToString());
+        return (answer1.ToString(), answer2.ToString());
 	}
 
-	static long MinimumInstructions(char[][] map)
+	static long MinInstructions(char[][] map)
 	{
-        var mapSize = map.ToAAB2i().Size;
         var robots = map.EnumAll('@').OrderBy(x => x.X).ToArray();
-        var shelters = map.EnumAll('S').OrderBy(x => x.X).ToArray();
+        
+		var shelters = map.EnumAll('S').OrderBy(x => x.X).ToArray();
+		foreach (var s in shelters)
+            map.Set(s, '.');
 
-        // split into separate maps (each robot its own)
-        var subMaps = new List<char[][]>();
-		for (var i = 0; i < robots.Length; i++)
-            subMaps.Add(map.TakeSub(new aab2i(robots[i] - 1, shelters[i] + 1)));
+        return robots
+			.Zip(shelters)
+			.Sum(x => map.FloodFillNonRecWithDistance(x.First, v2i.UpDownLeftRight, '#')[x.Second]);
+	}
 
-		return subMaps.Sum(sm =>
-		{
-			// each submap has robot and shelter at the exact position
-			var robot = new v2i(1);
-			var shelter = sm.ToAAB2i().Max - 1;
+	static long MinInstructionsBroadcastMode(char[][] map)
+	{
 
-			sm.Set(shelter, '.');
-			var filled = sm.FloodFillNonRecWithDistance(robot, v2i.UpDownLeftRight, '#');
-
-			return filled[shelter];
-		});
+		return 0;
 	}
 
 	static void DebugPrint(char[][] map)
