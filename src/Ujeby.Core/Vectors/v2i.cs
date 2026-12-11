@@ -38,7 +38,15 @@ namespace Ujeby.Vectors
 		public readonly static v2i Left = new(-1, 0);
 		public readonly static v2i Right = new(1, 0);
 
-		public readonly static v2i[] RightDownLeftUp =
+        public readonly static v2i[] UpRightDownLeft =
+		[
+            Up,
+            Right,
+            Down,
+            Left
+        ];
+
+        public readonly static v2i[] RightDownLeftUp =
 		[
 			Right,
 			Down,
