@@ -7,26 +7,30 @@ namespace Ujeby.AoC.App._2026_11;
 public class SprawlingWarehouse : PuzzleBase
 {
 	protected override (string Part1, string Part2) SolvePuzzle(string[] input)
-	{
-		var program = input
-			.Select(x => (nums: x.ToNumArray(), add: x.Contains("acc +"), gt: x.Contains('>')))
-			.ToArray();
+    {
+        var program = input
+            .Select(x => (nums: x.ToNumArray(), accSign: x.Contains("acc +") ? 1 : -1, gt: x.Contains('>')))
+            .ToArray();
 
-		// part1
-		var acc = 2026L;
-		foreach (var (nums, add, gt) in program)
-		{
-			if (nums.Length == 2 && ((gt && acc <= nums[1]) || (!gt && acc >= nums[1])))
-				continue;
+        // part1
+        var answer1 = RunProgram(program, 2026L);
 
-			acc = add ? acc + nums[0] : nums[0] - acc; 
-		}
+        // part2
+        var answer2 = 0L;
 
-		var answer1 = acc;
+        return (answer1.ToString(), answer2.ToString());
+    }
 
-		// part2
-		var answer2 = 0L;
+    static long RunProgram((long[] nums, int accSign, bool gt)[] program, long acc)
+    {
+        foreach (var (nums, accSign, gt) in program)
+        {
+            if (nums.Length == 2 && ((gt && acc <= nums[1]) || (!gt && acc >= nums[1])))
+                continue;
 
-		return (answer1.ToString(), answer2.ToString());
-	}
+            acc = accSign * acc + nums[0];
+        }
+
+        return acc;
+    }
 }
