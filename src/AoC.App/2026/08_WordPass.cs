@@ -19,8 +19,6 @@ public class WordPass : PuzzleBase
 		{
 			for (var i = step - 1; i >= 0; i--)
 				sb.Append(sb[step - 1 + i]);
-			
-			Debug.Line(sb.ToString());
 		}
 
         var answer1 = new string([.. sb.ToString().Skip(pwdStart - 1).Take(pwdLength)]);
