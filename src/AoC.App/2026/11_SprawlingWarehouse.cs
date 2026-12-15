@@ -3,7 +3,7 @@ using Ujeby.Extensions;
 
 namespace Ujeby.AoC.App._2026_11;
 
-[AoCPuzzle(Year = 2026, Day = 11, Answer1 = "314247458", Answer2 = null, Skip = false)]
+[AoCPuzzle(Year = 2026, Day = 11, Answer1 = "314247458", Answer2 = "163293104111616", Skip = false)]
 public class SprawlingWarehouse : PuzzleBase
 {
     readonly record struct Interval
@@ -68,8 +68,6 @@ public class SprawlingWarehouse : PuzzleBase
         var answer2 = RunProgramWithIntervals(program, new(null, null, 1))
             .Single(x => x.Contains(2026))
             .Count;
-        // 87334652654992 too low
-        // 87334652654993 too low
 
         return (answer1.ToString(), answer2.ToString());
     }
@@ -109,10 +107,8 @@ public class SprawlingWarehouse : PuzzleBase
                     }
                 }
 
-                var from = accSign * intervals[i].From + nums[0];
-                var to = accSign * intervals[i].To + nums[0];
-                if (from > to)
-                    (from, to) = (to, from);
+                var from = (accSign == -1) ? -intervals[i].To + nums[0] : accSign * intervals[i].From + nums[0];
+                var to = (accSign == -1) ? -intervals[i].From + nums[0] : accSign * intervals[i].To + nums[0];
 
                 intervals[i] = new(from, to, intervals[i].Count);
             }
@@ -150,17 +146,7 @@ public class SprawlingWarehouse : PuzzleBase
             }
 
             intervals = [.. intervals.OrderBy(x => x.From)];
-
-            Debug.Line($"p#{pi + 1}/{program.Length} {intervals.Count} intervals (final):");
-            foreach (var i in intervals)
-                Debug.Line(i.ToString());
-            Debug.Line();
         }
-
-        Debug.Line($"{intervals.Count} intervals:");
-        foreach (var i in intervals)
-            Debug.Line(i.ToString());
-        Debug.Line();
 
         return [.. intervals];
     }
